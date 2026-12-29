@@ -1,6 +1,6 @@
 'use strict';
 // Limit storage and control to this game's published files. No API responses or player IDs.
-const version='e32bdc32dd52',prefix='pondking-web-';
+const version='75fa37a456be',prefix='pondking-web-';
 const base=new URL(self.registration.scope),files=new Set(['','index.html','rank.html','pond-detail-9c0749edb7a4.json']);
 const name=prefix+version;
 function key(u){
