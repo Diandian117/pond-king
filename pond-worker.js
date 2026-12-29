@@ -1,7 +1,7 @@
 'use strict';
 // Limit storage and control to this game's published files. No API responses or player IDs.
-const version='3f130aaf8460',prefix='pondking-web-';
-const base=new URL(self.registration.scope),files=new Set(['','index.html','rank.html','pond-detail-9c0749edb7a4.json','look-02ef1b0f3b29.json','look-7385709b338b.json','look-f0093f720eae.json','look-efb71e9f57a5.json','look-7c4ad665abaf.json','look-20d2cb64d9c3.json','look-c67811ebec0d.json','look-0814e2d4e775.json','look-79eeaf98fd57.json']);
+const version='2f101343c9bf',prefix='pondking-web-';
+const base=new URL(self.registration.scope),files=new Set(['','index.html','rank.html','pond-detail-9c0749edb7a4.json','look-02ef1b0f3b29.json','look-7385709b338b.json','look-f0093f720eae.json','look-efb71e9f57a5.json','look-7c4ad665abaf.json','look-8210fac8f319.json','look-c67811ebec0d.json','look-0814e2d4e775.json','look-79eeaf98fd57.json','look-a38742ffa832.json']);
 const name=prefix+version;
 function key(u){
  if(u.origin!==base.origin||!u.pathname.startsWith(base.pathname))return '';
@@ -23,7 +23,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
    if(!old)continue;
    let r=old;
    if(!await current(r)){
-     const u=new URL('./?v=4.0.0',base);
+     const u=new URL('./?v=4.1.0',base);
      r=await fetch(u,{cache:'no-cache',credentials:'same-origin'});
      if(!await current(r))throw Error('Game and worker builds differ');
    }
@@ -38,7 +38,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
    if(n===name||!n.startsWith(prefix))continue;
    // The image pack uses a content hash. Keep it across code-only releases.
    const prev=await caches.open(n);
-   for(const file of ['pond-detail-9c0749edb7a4.json','look-02ef1b0f3b29.json','look-7385709b338b.json','look-f0093f720eae.json','look-efb71e9f57a5.json','look-7c4ad665abaf.json','look-20d2cb64d9c3.json','look-c67811ebec0d.json','look-0814e2d4e775.json','look-79eeaf98fd57.json']){
+   for(const file of ['pond-detail-9c0749edb7a4.json','look-02ef1b0f3b29.json','look-7385709b338b.json','look-f0093f720eae.json','look-efb71e9f57a5.json','look-7c4ad665abaf.json','look-8210fac8f319.json','look-c67811ebec0d.json','look-0814e2d4e775.json','look-79eeaf98fd57.json','look-a38742ffa832.json']){
      const k=new URL(file,base).href;
      const r=await prev.match(k);
      if(r&&!(await next.match(k)))await next.put(k,r);
