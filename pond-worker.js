@@ -1,6 +1,6 @@
 'use strict';
 // Limit storage and control to this game's published files. No API responses or player IDs.
-const version='75fa37a456be',prefix='pondking-web-';
+const version='0e6029a245cf',prefix='pondking-web-';
 const base=new URL(self.registration.scope),files=new Set(['','index.html','rank.html','pond-detail-9c0749edb7a4.json']);
 const name=prefix+version;
 function key(u){
@@ -10,15 +10,35 @@ function key(u){
 }
 const accept=(r,k)=>r?.ok&&r.status===200&&r.type==='basic'&&!r.redirected&&
  (r.headers.get('Content-Type')||'').toLowerCase().includes(k.endsWith('.json')?'application/json':'text/html');
-self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{
+// When a prior release is cached, stage the new game before retiring the old
+// worker. Never copy an older index into the new cache. Offline users keep
+// their functioning installation until the update has actually arrived.
+const indexKey=new URL('index.html',base).href;
+const current=async r=>accept(r,indexKey)&&(await r.clone().text()).includes('window.POND_ART.build="'+version+'"');
+self.addEventListener('install',e=>e.waitUntil((async()=>{
  const names=await caches.keys();
- // Keep only game-owned cache entries when upgrading, even if the network goes offline.
- const next=await caches.open(name);
  for(const n of names){
    if(n===name||!n.startsWith(prefix))continue;
+   const old=await (await caches.open(n)).match(indexKey);
+   if(!old)continue;
+   let r=old;
+   if(!await current(r)){
+     const u=new URL('./?v=3.2.0',base);
+     r=await fetch(u,{cache:'no-cache',credentials:'same-origin'});
+     if(!await current(r))throw Error('Game and worker builds differ');
+   }
+   await (await caches.open(name)).put(indexKey,r);
+   break;
+ }
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ const next=await caches.open(name);
+ for(const n of await caches.keys()){
+   if(n===name||!n.startsWith(prefix))continue;
+   // The image pack uses a content hash. Keep it across code-only releases.
    const prev=await caches.open(n);
-   for(const file of ['index.html','rank.html']){
+   for(const file of ['pond-detail-9c0749edb7a4.json','rank.html']){
      const k=new URL(file,base).href;
      const r=await prev.match(k);
      if(r&&!(await next.match(k)))await next.put(k,r);
@@ -36,7 +56,7 @@ self.addEventListener('message',e=>{
    if(await c.match(k))return;
    // Use the browser's cached document for the first visit; avoid a second download.
    const r=await fetch(u.href,{cache:'force-cache',credentials:'same-origin'});
-   if(accept(r,k))await c.put(k,r);
+   if(await current(r))await c.put(k,r);
  })().catch(()=>{}));
 });
 self.addEventListener('fetch',e=>{
@@ -54,8 +74,9 @@ self.addEventListener('fetch',e=>{
    if(cached&&Date.now()-Date.parse(cached.headers.get('date')||'')<300000&&
       new URL(cached.url).search===u.search)return cached;
    try{
-     const r=await fetch(e.request);
+     const r=await fetch(e.request,html&&cached?{cache:'no-cache'}:undefined);
      if(!accept(r,k))return cached||r;
+     if(k===indexKey&&cached&&!await current(r))return cached;
      const store=await c;
      if(store)await store.put(k,r.clone()).catch(()=>{});
      return r;
